@@ -16,6 +16,7 @@ import {
   getVerifiedReviewsForProduct,
 } from "@/lib/catalog/queries";
 import { formatINR, getDiscountedPaise } from "@/lib/utils/format";
+import { getSiteUrl } from "@/lib/utils/site-url";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -50,9 +51,7 @@ async function ProductDetailContent({ params }: ProductPageProps) {
     product.discount_percent
   );
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const baseUrl = getSiteUrl();
 
   const productJsonLd = {
     "@context": "https://schema.org",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Mukta, Rozha_One } from "next/font/google";
+import { getSiteUrl } from "@/lib/utils/site-url";
 import "./globals.css";
 
 const rozhaOne = Rozha_One({
@@ -17,9 +18,7 @@ const mukta = Mukta({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "Vbala — Handcrafted Cow Dung Products from India",
     template: "%s | Vbala",

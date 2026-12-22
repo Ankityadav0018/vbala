@@ -1,10 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/catalog/queries";
+import { getSiteUrl } from "@/lib/utils/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+  const baseUrl = getSiteUrl();
 
   const staticRoutes = [
     "",
