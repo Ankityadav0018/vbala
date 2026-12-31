@@ -32,32 +32,36 @@ export function Navbar() {
     const supabase = createClient();
     let active = true;
 
-    async function syncUser() {
-      const { data } = await supabase.auth.getUser();
+    async function syncAuthState(userId: string | undefined) {
       if (!active) return;
-      setIsSignedIn(Boolean(data.user));
-      if (data.user) {
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", data.user.id)
-          .single();
-        if (active) {
-          setIsAdmin(
-            prof?.role === "admin" || prof?.role === "super_admin"
-          );
-        }
-      } else {
+      setIsSignedIn(Boolean(userId));
+      if (!userId) {
         setIsAdmin(false);
+        return;
       }
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, is_blocked")
+        .eq("id", userId)
+        .single();
+      if (!active) return;
+      setIsAdmin(
+        Boolean(
+          profile &&
+            (profile.role === "admin" || profile.role === "super_admin") &&
+            !profile.is_blocked
+        )
+      );
     }
 
-    void syncUser();
+    supabase.auth.getUser().then(({ data }) => {
+      void syncAuthState(data.user?.id);
+    });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      void syncUser();
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      void syncAuthState(session?.user?.id);
     });
 
     return () => {
@@ -113,16 +117,6 @@ export function Navbar() {
                 </span>
               )}
             </Link>
-            {isAdmin && (
-              <Link
-                href="/admin"
-                aria-label="Admin Panel"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-forest px-3.5 py-2 text-sm font-semibold text-cream hover:bg-forest/90 vbala-transition"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                <span className="hidden sm:inline">Admin</span>
-              </Link>
-            )}
             <Link
               href="/orders"
               aria-label="My Orders"
@@ -131,6 +125,16 @@ export function Navbar() {
               <Package className="h-4 w-4 text-forest" />
               <span>My Orders</span>
             </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                aria-label="Admin Panel"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-cream hover:bg-forest/90 vbala-transition"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>Admin</span>
+              </Link>
+            )}
             {isSignedIn ? (
               <form action="/auth/signout" method="post">
                 <button
