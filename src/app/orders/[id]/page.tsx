@@ -27,10 +27,12 @@ const TRACKING_STEPS: OrderStatus[] = [
 
 interface OrderDetailProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ success?: string }>;
 }
 
-async function OrderDetailContent({ params }: OrderDetailProps) {
-  const { id } = await params;
+async function OrderDetailContent({ params, searchParams }: OrderDetailProps) {
+  const [{ id }, { success }] = await Promise.all([params, searchParams]);
+  const isOrderSuccess = success === "1";
 
   if (!isSupabaseServerConfigured()) {
     return (
@@ -67,6 +69,43 @@ async function OrderDetailContent({ params }: OrderDetailProps) {
 
   return (
     <div className="space-y-8">
+      {isOrderSuccess && (
+        <div
+          role="status"
+          className="rounded-3xl border border-forest/25 bg-forest/10 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+        >
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="h-6 w-6 text-forest shrink-0 mt-0.5" />
+            <div>
+              <h2 className="font-heading text-2xl text-forest">
+                Order Placed Successfully!
+              </h2>
+              <p className="text-sm text-ink/80 mt-1">
+                Thank you for shopping with Vbala. Your order{" "}
+                <span className="font-semibold text-ink">
+                  {order.order_number}
+                </span>{" "}
+                is confirmed and saved in your order history.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/orders"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-cream hover:bg-forest/90 vbala-transition"
+            >
+              View Order History
+            </Link>
+            <Link
+              href="/shop"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-forest/30 bg-white px-5 py-2.5 text-sm font-semibold text-forest hover:bg-beige/40 vbala-transition"
+            >
+              Continue Shopping
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-brown/15">
         <div>
           <Link
@@ -220,7 +259,10 @@ async function OrderDetailContent({ params }: OrderDetailProps) {
   );
 }
 
-export default function OrderDetailPage({ params }: OrderDetailProps) {
+export default function OrderDetailPage({
+  params,
+  searchParams,
+}: OrderDetailProps) {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
@@ -232,7 +274,7 @@ export default function OrderDetailPage({ params }: OrderDetailProps) {
             </div>
           }
         >
-          <OrderDetailContent params={params} />
+          <OrderDetailContent params={params} searchParams={searchParams} />
         </Suspense>
       </main>
       <Footer />

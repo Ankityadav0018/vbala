@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { Heart, ShoppingBag, User } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Heart, Package, ShoppingBag, User } from "lucide-react";
 import { VbalaLogo } from "@/components/layout/VbalaLogo";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { getLocalCart, subscribeCart } from "@/lib/store/local-cart";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
@@ -23,6 +24,28 @@ export function Navbar() {
     () => EMPTY_CART
   );
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createClient();
+    let active = true;
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (active) setIsSignedIn(Boolean(data.user));
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setIsSignedIn(Boolean(session?.user));
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <>
@@ -72,13 +95,33 @@ export function Navbar() {
               )}
             </Link>
             <Link
-              href="/login"
-              aria-label="Account Sign In"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-forest/30 bg-white px-4 py-2 text-sm font-semibold text-forest hover:bg-beige/40 vbala-transition"
+              href="/orders"
+              aria-label="My Orders"
+              className="hidden lg:inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-ink hover:bg-beige/60 vbala-transition"
             >
-              <User className="h-4 w-4" />
-              <span>Sign In</span>
+              <Package className="h-4 w-4 text-forest" />
+              <span>My Orders</span>
             </Link>
+            {isSignedIn ? (
+              <form action="/auth/signout" method="post">
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-forest/30 bg-white px-4 py-2 text-sm font-semibold text-forest hover:bg-beige/40 vbala-transition cursor-pointer"
+                >
+                  <User className="h-4 w-4" />
+                  <span>Sign Out</span>
+                </button>
+              </form>
+            ) : (
+              <Link
+                href="/login"
+                aria-label="Account Sign In"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-forest/30 bg-white px-4 py-2 text-sm font-semibold text-forest hover:bg-beige/40 vbala-transition"
+              >
+                <User className="h-4 w-4" />
+                <span>Sign In</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>

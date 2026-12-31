@@ -17,6 +17,17 @@ export const metadata: Metadata = {
   description: "View and track your Vbala orders.",
 };
 
+interface OrderItemSummary {
+  id: string;
+  product_name: string;
+  quantity: number;
+  line_total_paise: number;
+}
+
+type OrderWithItems = Order & {
+  order_items?: OrderItemSummary[] | null;
+};
+
 async function OrdersListContent() {
   if (!isSupabaseServerConfigured()) {
     return (
@@ -43,11 +54,11 @@ async function OrdersListContent() {
 
   const { data: orders } = await supabase
     .from("orders")
-    .select("*")
+    .select("*, order_items(id, product_name, quantity, line_total_paise)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
-  const list = (orders ?? []) as Order[];
+  const list = (orders ?? []) as OrderWithItems[];
 
   if (list.length === 0) {
     return (
@@ -68,46 +79,70 @@ async function OrdersListContent() {
 
   return (
     <div className="space-y-4">
-      {list.map((order) => (
-        <Link
-          key={order.id}
-          href={`/orders/${order.id}`}
-          className="block rounded-2xl border border-brown/15 bg-white p-5 hover:border-forest vbala-transition"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-heading text-xl text-ink">
-                {order.order_number}
-              </p>
-              <p className="text-xs text-ink/65">
-                Placed on{" "}
-                {new Date(order.created_at).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })}
-              </p>
+      {list.map((order) => {
+        const orderItems = order.order_items ?? [];
+        const totalUnits = orderItems.reduce((sum, i) => sum + i.quantity, 0);
+
+        return (
+          <Link
+            key={order.id}
+            href={`/orders/${order.id}`}
+            className="block rounded-2xl border border-brown/15 bg-white p-5 sm:p-6 hover:border-forest vbala-transition"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-heading text-xl text-ink">
+                  {order.order_number}
+                </p>
+                <p className="text-xs text-ink/65 mt-0.5">
+                  Placed on{" "}
+                  {new Date(order.created_at).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}{" "}
+                  • {order.payment_method.toUpperCase()} ({order.payment_status})
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Badge
+                  variant={
+                    order.status === "delivered"
+                      ? "forest"
+                      : order.status === "cancelled"
+                        ? "brown"
+                        : "accent"
+                  }
+                >
+                  {order.status.toUpperCase()}
+                </Badge>
+                <span className="font-bold text-forest">
+                  {formatINR(order.total_paise)}
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <Badge
-                variant={
-                  order.status === "delivered"
-                    ? "forest"
-                    : order.status === "cancelled"
-                      ? "brown"
-                      : "accent"
-                }
-              >
-                {order.status.toUpperCase()}
-              </Badge>
-              <span className="font-bold text-forest">
-                {formatINR(order.total_paise)}
-              </span>
-            </div>
-          </div>
-        </Link>
-      ))}
+            {orderItems.length > 0 && (
+              <div className="mt-4 pt-3 border-t border-beige flex flex-wrap items-center justify-between gap-2 text-sm text-ink/80">
+                <p className="line-clamp-1">
+                  {orderItems
+                    .slice(0, 3)
+                    .map((item) => `${item.product_name} × ${item.quantity}`)
+                    .join(", ")}
+                  {orderItems.length > 3
+                    ? ` +${orderItems.length - 3} more`
+                    : ""}
+                </p>
+                <span className="text-xs font-semibold text-forest shrink-0">
+                  {totalUnits} {totalUnits === 1 ? "item" : "items"} • Track
+                  Order →
+                </span>
+              </div>
+            )}
+          </Link>
+        );
+      })}
     </div>
   );
 }

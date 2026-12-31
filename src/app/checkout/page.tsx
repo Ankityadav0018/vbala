@@ -115,7 +115,7 @@ export default function CheckoutPage() {
           return;
         }
         clearLocalCart();
-        router.push(`/orders/${data.orderId}`);
+        router.push(`/orders/${data.orderId}?success=1`);
         return;
       }
 
@@ -191,7 +191,7 @@ export default function CheckoutPage() {
             return;
           }
           clearLocalCart();
-          router.push(`/orders/${data.orderId}`);
+          router.push(`/orders/${data.orderId}?success=1`);
         },
       });
       rzp.open();
