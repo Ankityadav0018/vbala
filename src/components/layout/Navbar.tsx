@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Heart, Package, ShoppingBag, User } from "lucide-react";
+import { Heart, Package, ShieldCheck, ShoppingBag, User } from "lucide-react";
 import { VbalaLogo } from "@/components/layout/VbalaLogo";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { getLocalCart, subscribeCart } from "@/lib/store/local-cart";
@@ -25,20 +25,39 @@ export function Navbar() {
   );
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     const supabase = createClient();
     let active = true;
 
-    supabase.auth.getUser().then(({ data }) => {
-      if (active) setIsSignedIn(Boolean(data.user));
-    });
+    async function syncUser() {
+      const { data } = await supabase.auth.getUser();
+      if (!active) return;
+      setIsSignedIn(Boolean(data.user));
+      if (data.user) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", data.user.id)
+          .single();
+        if (active) {
+          setIsAdmin(
+            prof?.role === "admin" || prof?.role === "super_admin"
+          );
+        }
+      } else {
+        setIsAdmin(false);
+      }
+    }
+
+    void syncUser();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) setIsSignedIn(Boolean(session?.user));
+    } = supabase.auth.onAuthStateChange(() => {
+      void syncUser();
     });
 
     return () => {
@@ -94,6 +113,16 @@ export function Navbar() {
                 </span>
               )}
             </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                aria-label="Admin Panel"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-forest px-3.5 py-2 text-sm font-semibold text-cream hover:bg-forest/90 vbala-transition"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
             <Link
               href="/orders"
               aria-label="My Orders"

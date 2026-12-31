@@ -8,6 +8,7 @@ import {
   MessageSquare,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Users,
   ArrowLeft,
 } from "lucide-react";
@@ -18,6 +19,7 @@ const ADMIN_NAV = [
   { href: "/admin/products", label: "Products", icon: Box },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/reviews", label: "Reviews", icon: Star },
   { href: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
   { href: "/admin/team", label: "Team & Roles", icon: ShieldCheck },
 ];

@@ -6,6 +6,19 @@ import { Badge } from "@/components/ui/Badge";
 import { formatINR } from "@/lib/utils/format";
 import type { Order, OrderStatus, PaymentStatus } from "@/types/domain";
 
+export interface AdminOrderItem {
+  id: string;
+  product_name: string;
+  quantity: number;
+  unit_price_paise: number;
+  line_total_paise: number;
+}
+
+export type AdminOrderWithDetails = Order & {
+  customer_email?: string | null;
+  order_items?: AdminOrderItem[] | null;
+};
+
 const ORDER_STATUSES: OrderStatus[] = [
   "pending",
   "confirmed",
@@ -25,9 +38,9 @@ const PAYMENT_STATUSES: PaymentStatus[] = [
 export function AdminOrdersClient({
   initialOrders,
 }: {
-  initialOrders: Order[];
+  initialOrders: AdminOrderWithDetails[];
 }) {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [orders, setOrders] = useState<AdminOrderWithDetails[]>(initialOrders);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -59,7 +72,14 @@ export function AdminOrdersClient({
         return;
       }
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? data.order! : o))
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                ...data.order!,
+              }
+            : o
+        )
       );
       setMessage(`Updated ${data.order.order_number}`);
     } finally {
@@ -98,7 +118,7 @@ function OrderRowCard({
   saving,
   onSave,
 }: {
-  order: Order;
+  order: AdminOrderWithDetails;
   saving: boolean;
   onSave: (payload: {
     status: OrderStatus;
@@ -116,16 +136,45 @@ function OrderRowCard({
   );
   const [trackingUrl, setTrackingUrl] = useState(order.tracking_url ?? "");
 
+  const items = order.order_items ?? [];
+
   return (
     <div className="rounded-2xl border border-brown/15 bg-white p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-heading text-xl text-ink">{order.order_number}</p>
           <p className="text-xs text-ink/70">
-            {order.shipping_address.full_name} • {order.shipping_address.city},{" "}
-            {order.shipping_address.pincode} •{" "}
-            {order.payment_method.toUpperCase()}
+            Placed{" "}
+            {new Date(order.created_at).toLocaleString("en-IN", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}{" "}
+            • {order.payment_method.toUpperCase()} ({order.payment_status})
           </p>
+          <p className="text-xs text-ink/80 mt-1">
+            <strong>Customer:</strong> {order.shipping_address.full_name}
+            {order.customer_email ? ` (${order.customer_email})` : ""} •{" "}
+            {order.shipping_address.phone}
+          </p>
+          <p className="text-xs text-ink/70">
+            <strong>Ship to:</strong> {order.shipping_address.line1}
+            {order.shipping_address.line2
+              ? `, ${order.shipping_address.line2}`
+              : ""}
+            , {order.shipping_address.city}, {order.shipping_address.state} –{" "}
+            {order.shipping_address.pincode}
+          </p>
+          {(order.razorpay_order_id || order.razorpay_payment_id) && (
+            <p className="text-[11px] font-mono text-ink/65 mt-1">
+              {order.razorpay_order_id && `RZP Order: ${order.razorpay_order_id}`}
+              {order.razorpay_order_id && order.razorpay_payment_id && " • "}
+              {order.razorpay_payment_id &&
+                `Payment: ${order.razorpay_payment_id}`}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <Badge variant="beige">{order.status.toUpperCase()}</Badge>
@@ -134,6 +183,24 @@ function OrderRowCard({
           </span>
         </div>
       </div>
+
+      {items.length > 0 && (
+        <div className="rounded-xl bg-cream/60 border border-beige px-4 py-3 text-xs space-y-1">
+          <p className="font-semibold text-brown uppercase tracking-wide text-[11px]">
+            Items Ordered ({items.length})
+          </p>
+          {items.map((item) => (
+            <div key={item.id} className="flex justify-between text-ink/85">
+              <span>
+                {item.product_name} × {item.quantity}
+              </span>
+              <span className="font-medium">
+                {formatINR(item.line_total_paise)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
         <select
