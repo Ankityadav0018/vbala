@@ -4,8 +4,9 @@ A full-stack e-commerce storefront for **Vbala** (India), selling handcrafted co
 
 > Status: pre-launch. The catalogue currently contains clearly marked sample products and Razorpay is configured for Test Mode first. See [HANDOVER_CHECKLIST.md](./HANDOVER_CHECKLIST.md) before taking live orders.
 
-<!-- Add the live demo link and screenshots here once deployed:
-**Live demo:** https://your-domain.example
+**Live demo:** https://vbala.vercel.app (sample catalogue, dev database)
+
+<!-- Add screenshots here:
 ![Vbala home page](docs/screenshots/home.png)
 ![Vbala shop page](docs/screenshots/shop.png)
 -->
