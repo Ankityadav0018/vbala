@@ -127,8 +127,15 @@ export async function POST(request: Request) {
       orderNumber: order.order_number,
     });
   } catch (err) {
+    console.error("Razorpay checkout failed", err);
+    const razorpayError = err as {
+      error?: { description?: string };
+      description?: string;
+    };
     const message =
-      err instanceof Error ? err.message : "Unable to start Razorpay checkout.";
+      razorpayError?.error?.description ??
+      razorpayError?.description ??
+      (err instanceof Error ? err.message : "Unable to start Razorpay checkout.");
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }
