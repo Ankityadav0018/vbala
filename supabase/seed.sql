@@ -27,12 +27,12 @@ select
   p.weight_grams
 from (
   values
-    ('diyas', 'Panchagavya Festive Diya Set (12 Pcs)', 'panchagavya-festive-diya-set', 'Sample product: Sun-dried traditional diyas shaped by rural artisans in India.', 24900, 15, 50, array['/images/products/diyas.jpg'], true, true, 350),
-    ('havan-cups', 'Sambrani Havan Cups (Pack of 12)', 'sambrani-havan-cups-pack', 'Sample product: Cow dung havan cups filled with natural loban and resin.', 29900, 10, 40, array['/images/products/havan-cups.jpg'], true, true, 300),
-    ('dhoop-incense', 'Chandan & Cow Dung Dhoop Cones', 'sandalwood-cow-dung-dhoop-cones', 'Sample product: Slow-burning hand-rolled dhoop cones for daily rituals.', 19900, 0, 60, array['/images/products/dhoop-cones.jpg'], true, false, 200),
-    ('planters-pots', 'Handcrafted Cow Dung Planters (Set of 4)', 'biodegradable-nursery-planters', 'Sample product: Breathable pots ideal for saplings and balcony gardens.', 34900, 0, 35, array['/images/products/planters.jpg'], true, false, 800),
-    ('manure-fertilizers', 'Sun-Cured Garden Manure (5 kg)', 'aged-vermicompost-manure-5kg', 'Sample product: Composted cow dung manure for kitchen gardens and potted plants.', 39900, 20, 45, array['/images/products/manure.jpg'], false, true, 5000),
-    ('decor-handmade', 'Handpainted Cow Dung Toran Decor', 'handpainted-toran-wall-decor', 'Sample product: Earthy festival wall hanging crafted with natural pigments.', 49900, 0, 20, array['/images/products/toran-decor.jpg'], true, false, 450)
+    ('diyas', 'Panchagavya Festive Diya Set (12 Pcs)', 'panchagavya-festive-diya-set', 'Sample product: Sun-dried traditional diyas shaped by rural artisans in India.', 24900, 15, 50, array['/images/products/diyas.webp'], true, true, 350),
+    ('havan-cups', 'Sambrani Havan Cups (Pack of 12)', 'sambrani-havan-cups-pack', 'Sample product: Cow dung havan cups filled with natural loban and resin.', 29900, 10, 40, array['/images/products/havan-cups.webp'], true, true, 300),
+    ('dhoop-incense', 'Chandan & Cow Dung Dhoop Cones', 'sandalwood-cow-dung-dhoop-cones', 'Sample product: Slow-burning hand-rolled dhoop cones for daily rituals.', 19900, 0, 60, array['/images/products/dhoop-cones.webp'], true, false, 200),
+    ('planters-pots', 'Handcrafted Cow Dung Planters (Set of 4)', 'biodegradable-nursery-planters', 'Sample product: Breathable pots ideal for saplings and balcony gardens.', 34900, 0, 35, array['/images/products/planters.webp'], true, false, 800),
+    ('manure-fertilizers', 'Sun-Cured Garden Manure (5 kg)', 'aged-vermicompost-manure-5kg', 'Sample product: Composted cow dung manure for kitchen gardens and potted plants.', 39900, 20, 45, array['/images/products/manure.webp'], false, true, 5000),
+    ('decor-handmade', 'Handpainted Cow Dung Toran Decor', 'handpainted-toran-wall-decor', 'Sample product: Earthy festival wall hanging crafted with natural pigments.', 49900, 0, 20, array['/images/products/toran-decor.webp'], true, false, 450)
 ) as p(cat_slug, name, slug, description, price_paise, discount_percent, stock, images, is_featured, is_best_seller, weight_grams)
 join public.categories c on c.slug = p.cat_slug
 on conflict (slug) do nothing;
