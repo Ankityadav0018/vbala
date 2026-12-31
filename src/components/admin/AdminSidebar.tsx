@@ -6,6 +6,7 @@ import {
   BarChart3,
   Box,
   MessageSquare,
+  ShieldCheck,
   ShoppingBag,
   Users,
   ArrowLeft,
@@ -18,6 +19,7 @@ const ADMIN_NAV = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
+  { href: "/admin/team", label: "Team & Roles", icon: ShieldCheck },
 ];
 
 export function AdminSidebar() {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyAdminApi } from "@/lib/auth/require-admin";
+import { logAdminAction } from "@/lib/auth/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminProductSchema } from "@/lib/validations/admin";
 
@@ -34,6 +35,16 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+
+  await logAdminAction({
+    actorId: auth.userId ?? null,
+    actorEmail: auth.email,
+    actorRole: auth.role,
+    action: "product.create",
+    targetType: "product",
+    targetId: data.id as string,
+    details: { name: data.name },
+  });
 
   return NextResponse.json({ ok: true, product: data }, { status: 201 });
 }

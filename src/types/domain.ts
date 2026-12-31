@@ -1,12 +1,38 @@
-export type UserRole = "customer" | "admin";
+export type UserRole = "customer" | "admin" | "super_admin";
 
 export interface Profile {
   id: string;
   full_name: string | null;
   phone: string | null;
   role: UserRole;
+  invited_by?: string | null;
+  is_blocked?: boolean;
+  blocked_at?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AdminInvite {
+  id: string;
+  email: string;
+  role: "admin" | "super_admin";
+  invited_by: string;
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  actor_id: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
 }
 
 export interface Category {

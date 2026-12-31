@@ -1,11 +1,16 @@
 import { redirect } from "next/navigation";
 import { createClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
-import type { Profile } from "@/types/domain";
+import type { Profile, UserRole } from "@/types/domain";
+
+export function isAdminRole(role: UserRole | string | undefined | null): boolean {
+  return role === "admin" || role === "super_admin";
+}
 
 export async function getCurrentUserProfile(): Promise<{
   userId: string;
   email: string | undefined;
   profile: Profile | null;
+  aal: string | null;
 } | null> {
   if (!isSupabaseServerConfigured()) {
     return null;
@@ -24,19 +29,28 @@ export async function getCurrentUserProfile(): Promise<{
     .eq("id", user.id)
     .single<Profile>();
 
+  let aal: string | null = null;
+  if (supabase.auth.mfa?.getAuthenticatorAssuranceLevel) {
+    const { data: aalData } =
+      await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    aal = aalData?.currentLevel ?? null;
+  }
+
   return {
     userId: user.id,
     email: user.email,
     profile: profile ?? null,
+    aal,
   };
 }
 
 /**
  * Server-side admin guard for pages and layouts.
- * Always verifies role = 'admin' from Postgres, never only in the UI.
+ * Always verifies role ('admin' | 'super_admin'), not blocked, and 2FA (aal2).
  */
 export async function requireAdminPage(): Promise<{
   userId: string;
+  email: string | undefined;
   profile: Profile;
 }> {
   const session = await getCurrentUserProfile();
@@ -45,12 +59,21 @@ export async function requireAdminPage(): Promise<{
     redirect("/login?next=/admin");
   }
 
-  if (session.profile?.role !== "admin") {
+  if (
+    !session.profile ||
+    !isAdminRole(session.profile.role) ||
+    session.profile.is_blocked
+  ) {
     redirect("/");
+  }
+
+  if (session.aal !== "aal2") {
+    redirect("/admin-2fa");
   }
 
   return {
     userId: session.userId,
+    email: session.email,
     profile: session.profile,
   };
 }
@@ -58,9 +81,13 @@ export async function requireAdminPage(): Promise<{
 /**
  * Server-side admin guard for API Route Handlers.
  */
-export async function verifyAdminApi(): Promise<{
+export async function verifyAdminApi(options?: {
+  requireSuperAdmin?: boolean;
+}): Promise<{
   ok: boolean;
   userId?: string;
+  email?: string;
+  role?: UserRole;
   status: number;
   error?: string;
 }> {
@@ -73,9 +100,35 @@ export async function verifyAdminApi(): Promise<{
     return { ok: false, status: 401, error: "Unauthorized" };
   }
 
-  if (session.profile?.role !== "admin") {
+  if (
+    !session.profile ||
+    !isAdminRole(session.profile.role) ||
+    session.profile.is_blocked
+  ) {
     return { ok: false, status: 403, error: "Forbidden: admin role required" };
   }
 
-  return { ok: true, userId: session.userId, status: 200 };
+  if (session.aal !== "aal2") {
+    return {
+      ok: false,
+      status: 403,
+      error: "2FA verification required for admin access",
+    };
+  }
+
+  if (options?.requireSuperAdmin && session.profile.role !== "super_admin") {
+    return {
+      ok: false,
+      status: 403,
+      error: "Forbidden: super_admin role required",
+    };
+  }
+
+  return {
+    ok: true,
+    userId: session.userId,
+    email: session.email,
+    role: session.profile.role,
+    status: 200,
+  };
 }

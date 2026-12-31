@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyAdminApi } from "@/lib/auth/require-admin";
+import { logAdminAction } from "@/lib/auth/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminProductSchema } from "@/lib/validations/admin";
 
@@ -40,6 +41,16 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  await logAdminAction({
+    actorId: auth.userId ?? null,
+    actorEmail: auth.email,
+    actorRole: auth.role,
+    action: "product.update",
+    targetType: "product",
+    targetId: id,
+    details: { fields: Object.keys(parsed.data) },
+  });
+
   return NextResponse.json({ ok: true, product: data });
 }
 
@@ -59,6 +70,15 @@ export async function DELETE(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+
+  await logAdminAction({
+    actorId: auth.userId ?? null,
+    actorEmail: auth.email,
+    actorRole: auth.role,
+    action: "product.delete",
+    targetType: "product",
+    targetId: id,
+  });
 
   return NextResponse.json({ ok: true });
 }

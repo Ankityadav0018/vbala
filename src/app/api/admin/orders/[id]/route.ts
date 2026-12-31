@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyAdminApi } from "@/lib/auth/require-admin";
+import { logAdminAction } from "@/lib/auth/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { adminOrderUpdateSchema } from "@/lib/validations/admin";
 import { sendVbalaOrderEmail } from "@/lib/email/order-email";
@@ -50,6 +51,23 @@ export async function PATCH(
       { status: 400 }
     );
   }
+
+  await logAdminAction({
+    actorId: auth.userId ?? null,
+    actorEmail: auth.email,
+    actorRole: auth.role,
+    action:
+      parsed.data.payment_status === "refunded"
+        ? "order.refund"
+        : "order.update",
+    targetType: "order",
+    targetId: id,
+    details: {
+      orderNumber: updated.order_number,
+      status: parsed.data.status,
+      paymentStatus: parsed.data.payment_status,
+    },
+  });
 
   // Send status update email if user email is available
   const { data: userRes } = await admin.auth.admin.getUserById(
